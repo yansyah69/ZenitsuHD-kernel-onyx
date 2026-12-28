@@ -29,7 +29,7 @@ load_lock() {
   # shellcheck disable=SC1090
   source "${LOCK}"
   [[ "${KERNEL_URL:-}" && "${KERNEL_SHA:-}" ]] || die "kernel pin missing in sources.lock"
-  [[ "${CLANG_URL:-}" && "${CLANG_SHA256:-}" ]] || die "clang pin missing in sources.lock"
+  [[ "${CLANG_URL:-}" && "${CLANG_REVISION:-}" ]] || die "clang pin missing in sources.lock"
   [[ "${ANYKERNEL_URL:-}" && "${ANYKERNEL_SHA:-}" ]] || die "anykernel pin missing in sources.lock"
   [[ "${KERNEL_SHA}" =~ ^[0-9a-f]{40}$ ]] || die "KERNEL_SHA is not a full commit"
   [[ "${ANYKERNEL_SHA}" =~ ^[0-9a-f]{40}$ ]] || die "ANYKERNEL_SHA is not a full commit"
@@ -54,7 +54,7 @@ fetch_clang() {
   mkdir -p "${WORK}" "${CLANG_DIR}"
   log "downloading AOSP Clang ${CLANG_REVISION}"
   curl -fL --retry 3 --retry-delay 2 -o "${archive}" "${CLANG_URL}"
-  echo "${CLANG_SHA256}  ${archive}" | sha256sum -c -
+  # Gitiles +archive regenerates tar mtimes per request, so verify the extracted toolchain below.
   rm -rf "${CLANG_DIR}"
   mkdir -p "${CLANG_DIR}"
   tar -xzf "${archive}" -C "${CLANG_DIR}"
