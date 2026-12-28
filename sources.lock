@@ -17,3 +17,10 @@ CLANG_SHA256=b3375dfabedc1bd24a75937af6b1baabce5256c7d9378d2d4da6d9c26526e24f
 ANYKERNEL_URL=https://github.com/osm0sis/AnyKernel3
 ANYKERNEL_BRANCH=master
 ANYKERNEL_SHA=41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+
+# Official osm0sis/AnyKernel3 arm64-tools branch.
+# master ships 32-bit ARM busybox, which cannot execute on ARM64-only onyx
+# and makes AnyKernel3 abort with "Busybox setup failed. Aborting...".
+ANYKERNEL_ARM64_BRANCH=arm64-tools
+ANYKERNEL_ARM64_SHA=cc7d2cee9b1b4298f6ab8666eb4486dea342748c
+ANYKERNEL_ARM64_BUSYBOX_SHA256=c629fce4b0dd3ba9775f851d0941e74582115f423258d3a79800f2bd11d30f5c

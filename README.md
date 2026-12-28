@@ -41,6 +41,10 @@ builder sets `CONFIG_LTO_CLANG_THIN=y` when `LTO=thin`, and
 2. Later — drop one original `*.patch` into `patches/` at a time, build with
    `clean_baseline=false`, and keep the change only if the phone stays stable
    and does not bootloop.
+3. `clean_baseline=false` applies `patches/*.patch` with `git apply` and merges
+   `configs/emc4_custom.fragment`. The first custom patch is Re:Kernel
+   (`CONFIG_REKERNEL=y`, `CONFIG_REKERNEL_NETWORK` left disabled).
+   `clean_baseline=true` stays pure stock and skips both.
 
 Do not add third-party builder scripts here.
 
@@ -54,7 +58,13 @@ Locally, from the repository root:
 LTO=thin KERNEL_NAME=-EMC-4 CLEAN_BASELINE=true scripts/build.sh
 ```
 
-Output: `out/dist/EMC-4-stock-<kernelrelease>-<UTC date>.zip` and its `.sha256`.
+Output:
+- `clean_baseline=true`: `out/dist/EMC-4-stock-<kernelrelease>-<UTC date>.zip`
+- `clean_baseline=false`: `out/dist/EMC-4-<kernelrelease>-<UTC date>.zip`
+
+The zip uses official AnyKernel3 `arm64-tools` busybox and a universal
+`setup_bb` fallback so it can be flashed from recovery or from root managers
+(Magisk, KernelSU / KSU-Next / SukiSU, BakaSU, APatch, and others).
 
 ## Flash
 
