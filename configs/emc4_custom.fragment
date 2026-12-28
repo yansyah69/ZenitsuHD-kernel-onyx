@@ -1,0 +1,7 @@
+# EMC-4 custom fragment.
+# Applied only when CLEAN_BASELINE=false, after the baseline fragment.
+# Re:Kernel binder + signal reporting via /proc/rekernel netlink.
+# CONFIG_REKERNEL_NETWORK stays off: it is not required for binder/signal
+# reporting and is not enabled on this KMI-safe build.
+CONFIG_REKERNEL=y
+# CONFIG_REKERNEL_NETWORK is not set
