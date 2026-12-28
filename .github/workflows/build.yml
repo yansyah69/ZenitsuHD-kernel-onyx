@@ -115,11 +115,11 @@ jobs:
           {
             echo "## EMC-4 Pure Stock"
             echo
-            echo "- LTO: `${{ inputs.lto }}`"
-            echo "- Kernel name: `${{ inputs.kernel_name }}`"
-            echo "- Clean baseline: `${{ inputs.clean_baseline }}`"
+            printf -- '- LTO: `%s`\n' "${{ inputs.lto }}"
+            printf -- '- Kernel name: `%s`\n' "${{ inputs.kernel_name }}"
+            printf -- '- Clean baseline: `%s`\n' "${{ inputs.clean_baseline }}"
             if [[ -f out/dist/kernel.release ]]; then
-              echo "- Kernel release: `$(cat out/dist/kernel.release)`"
+              printf -- '- Kernel release: `%s`\n' "$(cat out/dist/kernel.release)"
             else
               echo "- Kernel release: unavailable"
             fi
@@ -134,9 +134,9 @@ jobs:
             fi
             if [[ -f out/dist/zip.name ]]; then
               zipname="$(cat out/dist/zip.name)"
-              echo "- Zip: `${zipname}`"
+              printf -- '- Zip: `%s`\n' "${zipname}"
               if [[ -f "out/dist/${zipname}.sha256" ]]; then
-                echo "- SHA-256: `$(awk '{print $1}' "out/dist/${zipname}.sha256")`"
+                printf -- '- SHA-256: `%s`\n' "$(awk '{print $1}' "out/dist/${zipname}.sha256")"
               fi
             else
               echo "- Zip: not produced"
