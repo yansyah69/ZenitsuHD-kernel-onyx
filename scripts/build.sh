@@ -84,11 +84,15 @@ apply_patches() {
     log "patches/ has no *.patch files"
     return 0
   fi
-  # Lexical order.
+  # Lexical order. git apply rejects fuzz and offset mismatches.
   mapfile -t patches < <(printf '%s\n' "${patches[@]}" | LC_ALL=C sort)
   for patch in "${patches[@]}"; do
+    log "checking ${patch#"${ROOT}"/}"
+    git -C "${KERNEL_DIR}" apply --check "${patch}" \
+      || die "patch does not apply cleanly: ${patch#"${ROOT}"/}"
     log "applying ${patch#"${ROOT}"/}"
-    patch -p1 --forward --directory "${KERNEL_DIR}" < "${patch}"
+    git -C "${KERNEL_DIR}" apply "${patch}" \
+      || die "failed to apply ${patch#"${ROOT}"/}"
   done
 }
 
@@ -103,6 +107,20 @@ configure_kernel() {
       "${KERNEL_DIR}/.config" "${fragment}"
   else
     log "baseline fragment has no CONFIG_* lines; gki_defconfig stays stock"
+  fi
+
+  # Custom fragment is skipped on the pure stock baseline.
+  if [[ "${CLEAN_BASELINE}" == "false" ]]; then
+    local custom="${ROOT}/configs/emc4_custom.fragment"
+    if [[ -f "${custom}" ]] && grep -Eq '^[[:space:]]*CONFIG_' "${custom}"; then
+      log "merging configs/emc4_custom.fragment"
+      "${KERNEL_DIR}/scripts/kconfig/merge_config.sh" -m -O "${KERNEL_DIR}" \
+        "${KERNEL_DIR}/.config" "${custom}"
+    else
+      log "custom fragment missing or has no CONFIG_* lines"
+    fi
+  else
+    log "clean baseline: configs/emc4_custom.fragment is not applied"
   fi
 
   case "${LTO}" in
@@ -135,6 +153,16 @@ configure_kernel() {
   fi
   grep -q '^CONFIG_MODVERSIONS=y$' "${KERNEL_DIR}/.config" \
     || die "CONFIG_MODVERSIONS is required for the GKI KMI check"
+  if [[ "${CLEAN_BASELINE}" == "false" ]]; then
+    grep -q '^CONFIG_REKERNEL=y$' "${KERNEL_DIR}/.config" \
+      || die "CLEAN_BASELINE=false requires CONFIG_REKERNEL=y"
+    if grep -q '^CONFIG_REKERNEL_NETWORK=y$' "${KERNEL_DIR}/.config"; then
+      die "CONFIG_REKERNEL_NETWORK must stay disabled"
+    fi
+    log "custom config: CONFIG_REKERNEL=y, CONFIG_REKERNEL_NETWORK disabled"
+  elif grep -q '^CONFIG_REKERNEL=y$' "${KERNEL_DIR}/.config"; then
+    die "clean baseline unexpectedly enabled CONFIG_REKERNEL"
+  fi
   log "configured LTO=${LTO}"
 }
 
@@ -251,22 +279,184 @@ print("KMI check passed")
 PY
 }
 
+# Overlay official AnyKernel3 arm64 tools and make busybox discovery work
+# when the zip is flashed from a root manager or from recovery.
+install_anykernel_arm64_tools() {
+  local arm64_dir="${WORK}/anykernel-arm64"
+  local bin got
+  [[ "${ANYKERNEL_ARM64_SHA:-}" =~ ^[0-9a-f]{40}$ ]] \
+    || die "ANYKERNEL_ARM64_SHA is not a full commit"
+  fetch_git_sha "${ANYKERNEL_URL}" "${ANYKERNEL_ARM64_SHA}" "${arm64_dir}"
+  for bin in busybox fec httools_static lptools_static magiskboot magiskpolicy snapshotupdater_static; do
+    [[ -f "${arm64_dir}/${bin}" ]] || die "arm64-tools missing ${bin}"
+    cp -f "${arm64_dir}/${bin}" "${AK_DIR}/tools/${bin}"
+    chmod 755 "${AK_DIR}/tools/${bin}"
+  done
+  got="$(sha256sum "${AK_DIR}/tools/busybox" | awk '{print $1}')"
+  if [[ -n "${ANYKERNEL_ARM64_BUSYBOX_SHA256:-}" && "${got}" != "${ANYKERNEL_ARM64_BUSYBOX_SHA256}" ]]; then
+    die "arm64 busybox sha256 ${got} != pinned ${ANYKERNEL_ARM64_BUSYBOX_SHA256}"
+  fi
+  python3 - "${AK_DIR}/tools/busybox" << 'PY'
+import struct
+import sys
+
+path = sys.argv[1]
+data = open(path, "rb").read(20)
+if data[:4] != b"\x7fELF":
+    raise SystemExit(f"{path} is not an ELF binary")
+ei_class = data[4]
+machine = struct.unpack_from("<H", data, 18)[0]
+if ei_class != 2 or machine != 183:
+    raise SystemExit(
+        f"{path} is not a 64-bit AArch64 binary (class={ei_class}, machine={machine})"
+    )
+print("AnyKernel3 busybox is ELF64 AArch64")
+PY
+  log "installed AnyKernel3 arm64-tools @ ${ANYKERNEL_ARM64_SHA}"
+}
+
+patch_anykernel_busybox() {
+  local updater="${AK_DIR}/META-INF/com/google/android/update-binary"
+  [[ -f "${updater}" ]] || die "AnyKernel3 update-binary missing"
+  python3 - "${updater}" << 'PY'
+import sys
+
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+start = "setup_bb() {\n"
+end = "\ndebugging() {"
+i = text.find(start)
+j = text.find(end, i)
+if i < 0 or j < 0:
+    raise SystemExit("setup_bb() block not found in AnyKernel3 update-binary")
+if text.find(start, i + 1) != -1:
+    raise SystemExit("multiple setup_bb() blocks in AnyKernel3 update-binary")
+
+replacement = r'''setup_bb() {
+  local arch32 bb cand dir applet;
+  for arch32 in x86 arm; do
+    if [ -d $AKHOME/tools/$arch32 ]; then
+      bb=$AKHOME/tools/$arch32/busybox;
+      chmod 755 $bb;
+      $bb >/dev/null 2>&1;
+      if [ $? == 0 ]; then
+        $bb mv -f $AKHOME/tools/$arch32/* $AKHOME/tools;
+        break;
+      fi;
+    fi;
+  done;
+
+  # POCO F7 (onyx) is ARM64-only, so the zip bundles the official arm64 busybox.
+  # Root managers can still hide that binary (noexec extract dir, missing +x,
+  # or a manager-specific cwd). Fall back to the busybox each manager ships,
+  # then to recovery paths. If the candidate sits on a noexec mount, copy it
+  # to a directory that can execute binaries.
+  bb="";
+  emc4_try_bb() {
+    cand="$1";
+    [ -n "$cand" ] && [ -f "$cand" ] || return 1;
+    chmod 755 "$cand" 2>/dev/null;
+    if "$cand" >/dev/null 2>&1; then
+      bb="$cand";
+      return 0;
+    fi;
+    for dir in /dev /dev/tmp /tmp "$AKHOME"; do
+      [ -d "$dir" ] || continue;
+      mkdir -p "$dir/.emc4bb" 2>/dev/null || continue;
+      cp -f "$cand" "$dir/.emc4bb/busybox" 2>/dev/null || continue;
+      chmod 755 "$dir/.emc4bb/busybox" 2>/dev/null || continue;
+      if "$dir/.emc4bb/busybox" >/dev/null 2>&1; then
+        bb="$dir/.emc4bb/busybox";
+        return 0;
+      fi;
+    done;
+    return 1;
+  };
+
+  emc4_try_bb "$AKHOME/tools/busybox" ||
+  emc4_try_bb /data/adb/ksu/bin/busybox ||
+  emc4_try_bb /data/adb/ap/bin/busybox ||
+  emc4_try_bb /data/adb/magisk/busybox ||
+  emc4_try_bb /data/adb/bakasu/bin/busybox ||
+  emc4_try_bb /data/adb/bakasu/busybox ||
+  emc4_try_bb /data/adb/sukisu/bin/busybox ||
+  emc4_try_bb /data/adb/ksunext/bin/busybox;
+  if [ -z "$bb" ]; then
+    for cand in /data/adb/*/bin/busybox /data/adb/*/busybox; do
+      emc4_try_bb "$cand" && break;
+    done;
+  fi;
+  if [ -z "$bb" ]; then
+    cand=$(command -v busybox 2>/dev/null);
+    emc4_try_bb "$cand" || true;
+  fi;
+  if [ -z "$bb" ]; then
+    emc4_try_bb /sbin/busybox ||
+    emc4_try_bb /system/bin/busybox ||
+    emc4_try_bb /system/xbin/busybox ||
+    emc4_try_bb /debug_ramdisk/busybox ||
+    emc4_try_bb /data/adb/magisk/busybox64 ||
+    true;
+  fi;
+  [ -n "$bb" ] || return 1;
+
+  mkdir -p "$AKHOME/bin" 2>/dev/null;
+  chmod 755 "$bb" 2>/dev/null;
+  chmod -R 755 "$AKHOME/tools" "$AKHOME/bin" 2>/dev/null;
+  "$bb" chmod -R 755 "$AKHOME/tools" "$AKHOME/bin" 2>/dev/null;
+  "$bb" --install -s "$AKHOME/bin" >/dev/null 2>&1;
+
+  # Some busybox builds omit --install, and a noexec source leaves applets
+  # pointing at a binary that cannot run. Rebuild the applet links from the
+  # busybox that actually executed, and require a working ash.
+  if [ ! -x "$AKHOME/bin/ash" ] || ! "$AKHOME/bin/ash" -c true >/dev/null 2>&1; then
+    rm -rf "$AKHOME/bin";
+    mkdir -p "$AKHOME/bin";
+    for applet in $("$bb" --list 2>/dev/null); do
+      ln -sf "$bb" "$AKHOME/bin/$applet";
+    done;
+    ln -sf "$bb" "$AKHOME/bin/ash";
+    ln -sf "$bb" "$AKHOME/bin/sh";
+  fi;
+  [ -x "$AKHOME/bin/ash" ] || return 1;
+  "$AKHOME/bin/ash" -c true >/dev/null 2>&1 || return 1;
+  return 0;
+}
+'''
+
+text = text[:i] + replacement + text[j:]
+open(path, "w", encoding="utf-8").write(text)
+print("patched AnyKernel3 setup_bb for universal busybox discovery")
+PY
+  sh -n "${updater}" || die "patched update-binary failed sh -n"
+  bash -n "${updater}" || die "patched update-binary failed bash -n"
+  grep -q 'emc4_try_bb /data/adb/ksu/bin/busybox' "${updater}" \
+    || die "universal busybox fallback was not installed"
+  log "patched AnyKernel3 update-binary busybox setup"
+}
+
 package_zip() {
   local image="${KERNEL_DIR}/arch/arm64/boot/Image"
   local release date zipname
   [[ -f "${image}" ]] || die "kernel Image was not produced"
   release="$(make -s -C "${KERNEL_DIR}" ARCH=arm64 LOCALVERSION="${KERNEL_NAME}" kernelrelease)"
   date="$(date -u +%Y%m%d)"
-  zipname="EMC-4-stock-${release}-${date}.zip"
+  if [[ "${CLEAN_BASELINE}" == "true" ]]; then
+    zipname="EMC-4-stock-${release}-${date}.zip"
+  else
+    zipname="EMC-4-${release}-${date}.zip"
+  fi
 
   rm -rf "${AK_DIR}"
   fetch_git_sha "${ANYKERNEL_URL}" "${ANYKERNEL_SHA}" "${AK_DIR}"
   cp -f "${ROOT}/anykernel/anykernel.sh" "${AK_DIR}/anykernel.sh"
   cp -f "${image}" "${AK_DIR}/Image"
   rm -rf "${AK_DIR}/.git"
+  install_anykernel_arm64_tools
+  patch_anykernel_busybox
 
   mkdir -p "${DIST}"
-  rm -f "${DIST}"/EMC-4-stock-*.zip "${DIST}"/EMC-4-stock-*.zip.sha256
+  rm -f "${DIST}"/EMC-4-stock-*.zip "${DIST}"/EMC-4-stock-*.zip.sha256         "${DIST}"/EMC-4-*.zip "${DIST}"/EMC-4-*.zip.sha256
   (
     cd "${AK_DIR}"
     zip -r9 "${DIST}/${zipname}" . -x '.git/*'
