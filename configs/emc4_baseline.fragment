@@ -1,0 +1,4 @@
+# EMC-4 Stage 1 baseline fragment.
+# Intentionally empty of CONFIG_* lines.
+# Pure stock gki_defconfig is left unchanged by this file.
+# Future KMI-safe options belong here only after they are tested on onyx.
