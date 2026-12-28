@@ -1,7 +1,6 @@
 # EMC-4 Pure Stock — POCO F7 (`onyx`)
 
-Builder kernel dari nol untuk POCO F7 / Redmi Turbo 4 Pro (`onyx`, SM8735).
-Repo ini tidak memakai fork, skrip builder pihak ketiga, atau patch orang lain.
+Builder kernel untuk POCO F7 / Redmi Turbo 4 Pro (`onyx`, SM8735).
 
 This repository builds a baseline GKI kernel from official upstream sources only.
 Stage 1 is pure stock: `gki_defconfig` stays intact, and `patches/` is empty.
@@ -9,7 +8,7 @@ Stage 1 is pure stock: `gki_defconfig` stays intact, and `patches/` is empty.
 ## Target
 
 - Device: POCO F7 (`onyx`), Snapdragon SM8735
-- ROM: ColorOS 17 port and HyperOS 4, Android 15/16/17 GKI `android15-6.6`
+- ROM: Android 15/16/17 GKI `android15-6.6`
 - Partition: `boot` (A/B). The flasher replaces only the kernel `Image`.
 - Variant: vanilla, no root hooks, no tuning scripts
 
