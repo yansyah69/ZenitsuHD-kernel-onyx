@@ -1,0 +1,144 @@
+name: Build EMC-4 Pure Stock
+
+on:
+  workflow_dispatch:
+    inputs:
+      lto:
+        description: LTO mode
+        type: choice
+        options:
+          - thin
+          - full
+        default: thin
+      kernel_name:
+        description: LOCALVERSION suffix
+        type: string
+        default: -EMC-4
+      clean_baseline:
+        description: Keep pure stock and skip patches/
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CCACHE_DISABLE: "1"
+
+jobs:
+  build:
+    name: pure-stock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout builder
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Add 12 GB swap
+        run: |
+          set -euo pipefail
+          sudo swapoff -a || true
+          sudo rm -f /swapfile-emc4
+          sudo fallocate -l 12G /swapfile-emc4 || sudo dd if=/dev/zero of=/swapfile-emc4 bs=1M count=12288
+          sudo chmod 600 /swapfile-emc4
+          sudo mkswap /swapfile-emc4
+          sudo swapon /swapfile-emc4
+          sudo sysctl -w vm.swappiness=100
+          swapon --show
+          free -h
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            bc bison build-essential curl flex git libelf-dev libssl-dev \
+            lz4 python3 tar unzip zip zstd cpio dwarves kmod
+
+      - name: Build kernel
+        env:
+          LTO: ${{ inputs.lto }}
+          KERNEL_NAME: ${{ inputs.kernel_name }}
+          CLEAN_BASELINE: ${{ inputs.clean_baseline }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/logs
+          monitor() {
+            while true; do
+              date -u '+[%Y-%m-%d %H:%M:%S UTC] memory'
+              free -m
+              swapon --show || true
+              sleep 60
+            done
+          }
+          monitor > out/logs/memory.log 2>&1 &
+          echo $! > out/logs/memory.pid
+          set +e
+          stdbuf -oL -eL bash scripts/build.sh 2>&1 | tee out/logs/build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          kill "$(cat out/logs/memory.pid)" 2>/dev/null || true
+          exit "${status}"
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: |
+            out/logs/build.log
+            out/logs/memory.log
+            out/logs/kmi-report.txt
+          if-no-files-found: warn
+
+      - name: Upload flashable zip
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EMC-4-stock
+          path: |
+            out/dist/EMC-4-stock-*.zip
+            out/dist/EMC-4-stock-*.zip.sha256
+          if-no-files-found: error
+
+      - name: Write summary
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## EMC-4 Pure Stock"
+            echo
+            echo "- LTO: `${{ inputs.lto }}`"
+            echo "- Kernel name: `${{ inputs.kernel_name }}`"
+            echo "- Clean baseline: `${{ inputs.clean_baseline }}`"
+            if [[ -f out/dist/kernel.release ]]; then
+              echo "- Kernel release: `$(cat out/dist/kernel.release)`"
+            else
+              echo "- Kernel release: unavailable"
+            fi
+            if [[ -f out/logs/kmi-report.txt ]]; then
+              echo "- KMI check:"
+              echo
+              echo '```'
+              cat out/logs/kmi-report.txt
+              echo '```'
+            else
+              echo "- KMI check: not produced"
+            fi
+            if [[ -f out/dist/zip.name ]]; then
+              zipname="$(cat out/dist/zip.name)"
+              echo "- Zip: `${zipname}`"
+              if [[ -f "out/dist/${zipname}.sha256" ]]; then
+                echo "- SHA-256: `$(awk '{print $1}' "out/dist/${zipname}.sha256")`"
+              fi
+            else
+              echo "- Zip: not produced"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
