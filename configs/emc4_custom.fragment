@@ -1,7 +1,31 @@
-# EMC-4 custom fragment.
+# EMC-4 custom fragment (Build #4).
 # Applied only when CLEAN_BASELINE=false, after the baseline fragment.
-# Re:Kernel binder + signal reporting via /proc/rekernel netlink.
-# CONFIG_REKERNEL_NETWORK stays off: it is not required for binder/signal
-# reporting and is not enabled on this KMI-safe build.
+
+# 1. Re:Kernel binder + signal reporting via /proc/rekernel netlink.
+# CONFIG_REKERNEL_NETWORK stays off (not required and KMI-safe).
 CONFIG_REKERNEL=y
 # CONFIG_REKERNEL_NETWORK is not set
+
+# 2. le9uo v1.15b working-set protection (workingset_protection=1 by default).
+CONFIG_ANON_MIN_RATIO=1
+CONFIG_CLEAN_LOW_RATIO=0
+CONFIG_CLEAN_MIN_RATIO=4
+
+# 3. kcompressd v0.5 async zram swap-out compression thread.
+CONFIG_KCOMPRESSD=y
+
+# 4. NTSync (/dev/ntsync) for Winlator/Wine NT synchronization primitives.
+CONFIG_NTSYNC=y
+
+# 5. TCP BBRv3 as default congestion control (Android KABI compliant).
+CONFIG_TCP_CONG_BBR3=y
+CONFIG_DEFAULT_BBR3=y
+CONFIG_DEFAULT_TCP_CONG="bbr3"
+
+# 6. ZRAM default compressor: LZ4 (zstd remains available via CONFIG_CRYPTO_ZSTD=y).
+CONFIG_ZRAM_DEF_COMP_LZ4=y
+CONFIG_ZRAM_DEF_COMP="lz4"
+
+# 7. Clean release string (no trailing '+' or git hash from setlocalversion).
+CONFIG_LOCALVERSION=""
+# CONFIG_LOCALVERSION_AUTO is not set

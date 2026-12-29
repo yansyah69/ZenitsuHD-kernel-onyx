@@ -18,6 +18,10 @@ on:
         description: Keep pure stock and skip patches/
         type: boolean
         default: true
+      stealth_uname:
+        description: Match exact stock PureCN OS4.0.31.0 uname & banner (when clean_baseline=false)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -67,6 +71,7 @@ jobs:
           LTO: ${{ inputs.lto }}
           KERNEL_NAME: ${{ inputs.kernel_name }}
           CLEAN_BASELINE: ${{ inputs.clean_baseline }}
+          STEALTH_UNAME: ${{ inputs.stealth_uname }}
         run: |
           set -euo pipefail
           mkdir -p out/logs
@@ -96,6 +101,7 @@ jobs:
             out/logs/build.log
             out/logs/memory.log
             out/logs/kmi-report.txt
+            out/logs/kernel-banner.txt
           if-no-files-found: warn
 
       - name: Upload flashable zip

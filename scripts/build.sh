@@ -15,6 +15,13 @@ LOG_DIR="${ROOT}/out/logs"
 LTO="${LTO:-thin}"
 KERNEL_NAME="${KERNEL_NAME:--EMC-4}"
 CLEAN_BASELINE="${CLEAN_BASELINE:-true}"
+STEALTH_UNAME="${STEALTH_UNAME:-true}"
+STOCK_SUBLEVEL="${STOCK_SUBLEVEL:-118}"
+STOCK_LOCALVERSION="${STOCK_LOCALVERSION:--android15-8-ge56cf6b09cca-ab15511674-4k}"
+STOCK_BUILD_USER="${STOCK_BUILD_USER:-kleaf}"
+STOCK_BUILD_HOST="${STOCK_BUILD_HOST:-build-host}"
+STOCK_BUILD_VERSION="${STOCK_BUILD_VERSION:-1}"
+STOCK_BUILD_TIMESTAMP="${STOCK_BUILD_TIMESTAMP:-Thu May 28 07:48:46 UTC 2026}"
 JOBS="${JOBS:-$(nproc)}"
 
 log() { printf '[emc4] %s\n' "$*"; }
@@ -159,7 +166,11 @@ configure_kernel() {
     if grep -q '^CONFIG_REKERNEL_NETWORK=y$' "${KERNEL_DIR}/.config"; then
       die "CONFIG_REKERNEL_NETWORK must stay disabled"
     fi
-    log "custom config: CONFIG_REKERNEL=y, CONFIG_REKERNEL_NETWORK disabled"
+    for sym in CONFIG_KCOMPRESSD=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y CONFIG_DEFAULT_BBR3=y CONFIG_ZRAM_DEF_COMP_LZ4=y; do
+      grep -q "^${sym}$" "${KERNEL_DIR}/.config" \
+        || die "CLEAN_BASELINE=false requires ${sym}"
+    done
+    log "custom config: REKERNEL, le9uo, KCOMPRESSD, NTSYNC, BBRv3 default, ZRAM LZ4 default verified"
   elif grep -q '^CONFIG_REKERNEL=y$' "${KERNEL_DIR}/.config"; then
     die "clean baseline unexpectedly enabled CONFIG_REKERNEL"
   fi
@@ -182,18 +193,50 @@ limit_thinlto_jobs() {
   log "appended CI ThinLTO linker limit to kernel Makefile"
 }
 
+apply_stealth_uname() {
+  if [[ "${CLEAN_BASELINE}" == "true" || "${STEALTH_UNAME}" != "true" ]]; then
+    return 0
+  fi
+  # Match stock PureCN OS4.0.31.0.XFRCNXM kernel SUBLEVEL (6.6.118) without
+  # triggering a -dirty suffix in scripts/setlocalversion.
+  sed -i "s/^SUBLEVEL = .*/SUBLEVEL = ${STOCK_SUBLEVEL}/" "${KERNEL_DIR}/Makefile"
+  git -C "${KERNEL_DIR}" update-index --skip-worktree Makefile || true
+  log "stealth uname: SUBLEVEL=${STOCK_SUBLEVEL}, LOCALVERSION=${STOCK_LOCALVERSION}, ${STOCK_BUILD_USER}@${STOCK_BUILD_HOST} #${STOCK_BUILD_VERSION} ${STOCK_BUILD_TIMESTAMP}"
+}
+
+effective_localversion() {
+  if [[ "${CLEAN_BASELINE}" == "false" && "${STEALTH_UNAME}" == "true" ]]; then
+    printf '%s' "${STOCK_LOCALVERSION}"
+  else
+    printf '%s' "${KERNEL_NAME}"
+  fi
+}
+
 build_kernel() {
-  local stamp
-  stamp="${KBUILD_BUILD_TIMESTAMP:-$(date -u '+%Y-%m-%d %H:%M:%S UTC')}"
-  export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-yansyah69}"
-  export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-emc-4}"
-  export KBUILD_BUILD_TIMESTAMP="${stamp}"
+  local stamp lv
+  lv="$(effective_localversion)"
+  if [[ "${CLEAN_BASELINE}" == "false" && "${STEALTH_UNAME}" == "true" ]]; then
+    export KBUILD_BUILD_USER="${STOCK_BUILD_USER}"
+    export KBUILD_BUILD_HOST="${STOCK_BUILD_HOST}"
+    export KBUILD_BUILD_VERSION="${STOCK_BUILD_VERSION}"
+    export KBUILD_BUILD_TIMESTAMP="${STOCK_BUILD_TIMESTAMP}"
+  else
+    stamp="${KBUILD_BUILD_TIMESTAMP:-$(date -u '+%Y-%m-%d %H:%M:%S UTC')}"
+    export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-yansyah69}"
+    export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-emc-4}"
+    export KBUILD_BUILD_TIMESTAMP="${stamp}"
+  fi
   export CCACHE_DISABLE="${CCACHE_DISABLE:-1}"
 
   make -C "${KERNEL_DIR}" -j"${JOBS}" \
     ARCH=arm64 LLVM=1 LLVM_IAS=1 \
-    LOCALVERSION="${KERNEL_NAME}" \
+    LOCALVERSION="${lv}" \
     Image modules
+
+  local banner
+  banner="$(strings -a "${KERNEL_DIR}/arch/arm64/boot/Image" | awk '/^Linux version / { print; exit }')"
+  log "kernel banner: ${banner}"
+  printf '%s\n' "${banner}" > "${LOG_DIR}/kernel-banner.txt"
 }
 
 verify_kmi() {
@@ -439,7 +482,7 @@ package_zip() {
   local image="${KERNEL_DIR}/arch/arm64/boot/Image"
   local release date zipname
   [[ -f "${image}" ]] || die "kernel Image was not produced"
-  release="$(make -s -C "${KERNEL_DIR}" ARCH=arm64 LOCALVERSION="${KERNEL_NAME}" kernelrelease)"
+  release="$(make -s -C "${KERNEL_DIR}" ARCH=arm64 LOCALVERSION="$(effective_localversion)" kernelrelease)"
   date="$(date -u +%Y%m%d)"
   if [[ "${CLEAN_BASELINE}" == "true" ]]; then
     zipname="EMC-4-stock-${release}-${date}.zip"
@@ -500,6 +543,7 @@ main() {
   apply_patches
   configure_kernel
   limit_thinlto_jobs
+  apply_stealth_uname
   build_kernel
   verify_kmi
   package_zip
