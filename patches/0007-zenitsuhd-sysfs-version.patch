@@ -6,12 +6,12 @@ index aced6f418..ea1039e44 100644
  
  source "kernel/Kconfig.kexec"
  
-+config EMC4_SYSFS
-+	bool "EMC-4 read-only /sys/kernel/emc4/version node"
++config ZENITSUHD_SYSFS
++	bool "ZenitsuHD read-only /sys/kernel/zenitsuhd/version node"
 +	depends on SYSFS
 +	default n
 +	help
-+	  Expose the EMC-4 kernel build identity at /sys/kernel/emc4/version
++	  Expose the ZenitsuHD kernel build identity at /sys/kernel/zenitsuhd/version
 +	  without changing uname or /proc/version.
 +
  endmenu		# General setup
@@ -25,20 +25,20 @@ index dd97eb4a0..fc3fdd71e 100644
  obj-$(CONFIG_HAS_IOMEM) += iomem.o
  obj-$(CONFIG_RSEQ) += rseq.o
  obj-$(CONFIG_WATCH_QUEUE) += watch_queue.o
-+obj-$(CONFIG_EMC4_SYSFS) += emc4_sysfs.o
++obj-$(CONFIG_ZENITSUHD_SYSFS) += zenitsuhd_sysfs.o
  
  obj-$(CONFIG_RESOURCE_KUNIT_TEST) += resource_kunit.o
  obj-$(CONFIG_SYSCTL_KUNIT_TEST) += sysctl-test.o
-diff --git a/kernel/emc4_sysfs.c b/kernel/emc4_sysfs.c
+diff --git a/kernel/zenitsuhd_sysfs.c b/kernel/zenitsuhd_sysfs.c
 new file mode 100644
 index 000000000..d8184a4dc
 --- /dev/null
-+++ b/kernel/emc4_sysfs.c
++++ b/kernel/zenitsuhd_sysfs.c
 @@ -0,0 +1,46 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
-+ * EMC-4 read-only version identity node (/sys/kernel/emc4/version).
-+ * Exposes the EMC-4 build identity to ROM Settings without altering
++ * ZenitsuHD read-only version identity node (/sys/kernel/zenitsuhd/version).
++ * Exposes the ZenitsuHD build identity to ROM Settings without altering
 + * uname / /proc/version (which stay stock under stealth_uname).
 + */
 +
@@ -46,38 +46,38 @@ index 000000000..d8184a4dc
 +#include <linux/kobject.h>
 +#include <linux/sysfs.h>
 +
-+#define EMC4_VERSION_STRING "EMC-4 Build #5 (GKI 6.6.165)"
++#define ZENITSUHD_VERSION_STRING "ZenitsuHD Build #5 (GKI 6.6.165)"
 +
 +static ssize_t version_show(struct kobject *kobj,
 +			    struct kobj_attribute *attr, char *buf)
 +{
-+	return sysfs_emit(buf, "%s\n", EMC4_VERSION_STRING);
++	return sysfs_emit(buf, "%s\n", ZENITSUHD_VERSION_STRING);
 +}
 +
-+static struct kobj_attribute emc4_version_attr = __ATTR_RO(version);
++static struct kobj_attribute zenitsuhd_version_attr = __ATTR_RO(version);
 +
-+static struct attribute *emc4_attrs[] = {
-+	&emc4_version_attr.attr,
++static struct attribute *zenitsuhd_attrs[] = {
++	&zenitsuhd_version_attr.attr,
 +	NULL,
 +};
 +
-+static const struct attribute_group emc4_attr_group = {
-+	.attrs = emc4_attrs,
++static const struct attribute_group zenitsuhd_attr_group = {
++	.attrs = zenitsuhd_attrs,
 +};
 +
-+static int __init emc4_sysfs_init(void)
++static int __init zenitsuhd_sysfs_init(void)
 +{
-+	struct kobject *emc4_kobj;
++	struct kobject *zenitsuhd_kobj;
 +	int ret;
 +
-+	emc4_kobj = kobject_create_and_add("emc4", kernel_kobj);
-+	if (!emc4_kobj)
++	zenitsuhd_kobj = kobject_create_and_add("zenitsuhd", kernel_kobj);
++	if (!zenitsuhd_kobj)
 +		return -ENOMEM;
 +
-+	ret = sysfs_create_group(emc4_kobj, &emc4_attr_group);
++	ret = sysfs_create_group(zenitsuhd_kobj, &zenitsuhd_attr_group);
 +	if (ret)
-+		kobject_put(emc4_kobj);
++		kobject_put(zenitsuhd_kobj);
 +
 +	return ret;
 +}
-+subsys_initcall(emc4_sysfs_init);
++subsys_initcall(zenitsuhd_sysfs_init);

@@ -1,4 +1,4 @@
-# EMC-4 custom fragment (Build #5).
+# ZenitsuHD custom fragment (Build #5).
 # Applied only when CLEAN_BASELINE=false, after the baseline fragment.
 
 # 1. Re:Kernel binder + signal reporting via /proc/rekernel netlink.
@@ -26,8 +26,8 @@ CONFIG_DEFAULT_TCP_CONG="bbr3"
 CONFIG_ZRAM_DEF_COMP_LZ4=y
 CONFIG_ZRAM_DEF_COMP="lz4"
 
-# 7. EMC-4 read-only sysfs identity (/sys/kernel/emc4/version).
-CONFIG_EMC4_SYSFS=y
+# 7. ZenitsuHD read-only sysfs identity (/sys/kernel/zenitsuhd/version).
+CONFIG_ZENITSUHD_SYSFS=y
 
 # 8. Memory & I/O & network scheduler tweaks (KMI-safe).
 CONFIG_LRU_GEN=y

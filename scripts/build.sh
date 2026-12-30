@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EMC-4 Pure Stock builder for POCO F7 (onyx).
+# ZenitsuHD Pure Stock builder for POCO F7 (onyx).
 # Written from scratch for this repository. No third-party builder code.
 set -euo pipefail
 
@@ -13,7 +13,7 @@ AK_DIR="${WORK}/anykernel"
 LOG_DIR="${ROOT}/out/logs"
 
 LTO="${LTO:-thin}"
-KERNEL_NAME="${KERNEL_NAME:--EMC-4}"
+KERNEL_NAME="${KERNEL_NAME:--ZenitsuHD}"
 CLEAN_BASELINE="${CLEAN_BASELINE:-true}"
 STEALTH_UNAME="${STEALTH_UNAME:-true}"
 STOCK_SUBLEVEL="${STOCK_SUBLEVEL:-118}"
@@ -166,14 +166,14 @@ configure_kernel() {
     if grep -q '^CONFIG_REKERNEL_NETWORK=y$' "${KERNEL_DIR}/.config"; then
       die "CONFIG_REKERNEL_NETWORK must stay disabled"
     fi
-    for sym in CONFIG_KCOMPRESSD=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y CONFIG_DEFAULT_BBR3=y CONFIG_ZRAM_DEF_COMP_LZ4=y CONFIG_EMC4_SYSFS=y CONFIG_LRU_GEN_ENABLED=y CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y CONFIG_MQ_IOSCHED_ADIOS=y CONFIG_NET_SCH_FQ=y CONFIG_NET_SCH_CAKE=y; do
+    for sym in CONFIG_KCOMPRESSD=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y CONFIG_DEFAULT_BBR3=y CONFIG_ZRAM_DEF_COMP_LZ4=y CONFIG_ZENITSUHD_SYSFS=y CONFIG_LRU_GEN_ENABLED=y CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y CONFIG_MQ_IOSCHED_ADIOS=y CONFIG_NET_SCH_FQ=y CONFIG_NET_SCH_CAKE=y; do
       grep -q "^${sym}$" "${KERNEL_DIR}/.config" \
         || die "CLEAN_BASELINE=false requires ${sym}"
     done
     if grep -q '^CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y$' "${KERNEL_DIR}/.config"; then
       die "CONFIG_MQ_IOSCHED_DEFAULT_ADIOS must stay disabled (ADIOS available, not default)"
     fi
-    log "custom config: Build #5 options (REKERNEL, le9uo, KCOMPRESSD, NTSYNC, BBRv3, ZRAM LZ4, EMC4_SYSFS, MGLRU, THP madvise, ADIOS, FQ, CAKE) verified"
+    log "custom config: Build #5 options (REKERNEL, le9uo, KCOMPRESSD, NTSYNC, BBRv3, ZRAM LZ4, ZENITSUHD_SYSFS, MGLRU, THP madvise, ADIOS, FQ, CAKE) verified"
   elif grep -q '^CONFIG_REKERNEL=y$' "${KERNEL_DIR}/.config"; then
     die "clean baseline unexpectedly enabled CONFIG_REKERNEL"
   fi
@@ -488,9 +488,9 @@ package_zip() {
   release="$(make -s -C "${KERNEL_DIR}" ARCH=arm64 LOCALVERSION="$(effective_localversion)" kernelrelease)"
   date="$(date -u +%Y%m%d)"
   if [[ "${CLEAN_BASELINE}" == "true" ]]; then
-    zipname="EMC-4-stock-${release}-${date}.zip"
+    zipname="ZenitsuHD-stock-${release}-${date}.zip"
   else
-    zipname="EMC-4-${release}-${date}.zip"
+    zipname="ZenitsuHD-${release}-${date}.zip"
   fi
 
   rm -rf "${AK_DIR}"
@@ -502,7 +502,7 @@ package_zip() {
   patch_anykernel_busybox
 
   mkdir -p "${DIST}"
-  rm -f "${DIST}"/EMC-4-stock-*.zip "${DIST}"/EMC-4-stock-*.zip.sha256         "${DIST}"/EMC-4-*.zip "${DIST}"/EMC-4-*.zip.sha256
+  rm -f "${DIST}"/ZenitsuHD-stock-*.zip "${DIST}"/ZenitsuHD-stock-*.zip.sha256         "${DIST}"/ZenitsuHD-*.zip "${DIST}"/ZenitsuHD-*.zip.sha256
   (
     cd "${AK_DIR}"
     zip -r9 "${DIST}/${zipname}" . -x '.git/*'

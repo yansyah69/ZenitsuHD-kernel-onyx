@@ -1,9 +1,9 @@
-### AnyKernel3 script for EMC-4 Pure Stock on POCO F7 (onyx)
+### AnyKernel3 script for ZenitsuHD Pure Stock on POCO F7 (onyx)
 ## Written for this repository. Kernel Image replacement only.
 
 ### AnyKernel setup
 properties() { '
-kernel.string=EMC-4 Pure Stock for POCO F7 (onyx)
+kernel.string=ZenitsuHD Pure Stock for POCO F7 (onyx)
 do.devicecheck=0
 do.modules=0
 do.systemless=0
@@ -35,7 +35,7 @@ PATCH_VBMETA_FLAG=auto;
 # Import AnyKernel3 helpers. Do not remove.
 . tools/ak3-core.sh;
 
-ui_print " " "EMC-4 Pure Stock: replacing kernel Image on boot only";
+ui_print " " "ZenitsuHD Pure Stock: replacing kernel Image on boot only";
 
 split_boot;
 flash_boot;

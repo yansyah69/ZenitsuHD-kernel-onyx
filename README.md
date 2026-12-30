@@ -1,4 +1,4 @@
-# EMC-4 Pure Stock — POCO F7 (`onyx`)
+# ZenitsuHD Pure Stock — POCO F7 (`onyx`)
 
 Builder kernel untuk POCO F7 / Redmi Turbo 4 Pro (`onyx`, SM8735).
 
@@ -49,17 +49,17 @@ Do not add third-party builder scripts here.
 
 ## Build
 
-GitHub Actions: run **Build EMC-4 Pure Stock** (`workflow_dispatch`).
+GitHub Actions: run **Build ZenitsuHD Pure Stock** (`workflow_dispatch`).
 
 Locally, from the repository root:
 
 ```bash
-LTO=thin KERNEL_NAME=-EMC-4 CLEAN_BASELINE=true scripts/build.sh
+LTO=thin KERNEL_NAME=-ZenitsuHD CLEAN_BASELINE=true scripts/build.sh
 ```
 
 Output:
-- `clean_baseline=true`: `out/dist/EMC-4-stock-<kernelrelease>-<UTC date>.zip`
-- `clean_baseline=false`: `out/dist/EMC-4-<kernelrelease>-<UTC date>.zip`
+- `clean_baseline=true`: `out/dist/ZenitsuHD-stock-<kernelrelease>-<UTC date>.zip`
+- `clean_baseline=false`: `out/dist/ZenitsuHD-<kernelrelease>-<UTC date>.zip`
 
 The zip uses official AnyKernel3 `arm64-tools` busybox and a universal
 `setup_bb` fallback so it can be flashed from recovery or from root managers
