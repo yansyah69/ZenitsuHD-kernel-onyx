@@ -29,6 +29,10 @@ CONFIG_ZRAM_DEF_COMP="lz4"
 # 7. ZenitsuHD read-only sysfs identity (/sys/kernel/zenitsuhd/version).
 CONFIG_ZENITSUHD_SYSFS=y
 
+# 7b. Dual identity: /proc/version shows the real ZenitsuHD banner while
+# uname stays the stock Global string under stealth_uname.
+CONFIG_ZENITSUHD_PROC_VERSION=y
+
 # 8. Memory & I/O & network scheduler tweaks (KMI-safe).
 CONFIG_LRU_GEN=y
 CONFIG_LRU_GEN_ENABLED=y

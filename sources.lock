@@ -7,7 +7,11 @@ KERNEL_SHA=c0a5051a72853684b8d1badb447b68bed00a3f92
 KERNEL_VERSION=6.6.165
 
 # clang-r510928 from android15-release carries build ID 11368308, matching
-# the stock PureCN OS4.0.31.0 kernel banner (llvm-r510928 carried 11209041).
+# the stock Global OS4.0.3.0.XOLMIXM kernel banner (llvm-r510928 carried 11209041).
+# Stock Global uname release/version (stealth_uname defaults):
+#   6.6.118-android15-8-g0908354dac1b-ab16143355-4k
+#   #1 SMP PREEMPT Thu Aug 20 09:40:32 UTC 2026
+#   kleaf@build-host
 CLANG_URL=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/921f6da692b1ffc96a0daa7e741373f0089d40b0/clang-r510928.tar.gz
 CLANG_REVISION=r510928
 CLANG_BUILD_ID=11368308

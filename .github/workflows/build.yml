@@ -19,9 +19,21 @@ on:
         type: boolean
         default: true
       stealth_uname:
-        description: Match exact stock PureCN OS4.0.31.0 uname & banner (when clean_baseline=false)
+        description: Match exact stock Global OS4.0.3.0 uname & banner (when clean_baseline=false)
         type: boolean
         default: true
+      stock_sublevel:
+        description: Stock Global kernel SUBLEVEL used when stealth_uname=true
+        type: string
+        default: "118"
+      stock_localversion:
+        description: Stock Global LOCALVERSION used when stealth_uname=true
+        type: string
+        default: -android15-8-g0908354dac1b-ab16143355-4k
+      stock_build_timestamp:
+        description: Stock Global uname timestamp used when stealth_uname=true
+        type: string
+        default: "Thu Aug 20 09:40:32 UTC 2026"
 
 permissions:
   contents: read
@@ -72,6 +84,9 @@ jobs:
           KERNEL_NAME: ${{ inputs.kernel_name }}
           CLEAN_BASELINE: ${{ inputs.clean_baseline }}
           STEALTH_UNAME: ${{ inputs.stealth_uname }}
+          STOCK_SUBLEVEL: ${{ inputs.stock_sublevel }}
+          STOCK_LOCALVERSION: ${{ inputs.stock_localversion }}
+          STOCK_BUILD_TIMESTAMP: ${{ inputs.stock_build_timestamp }}
         run: |
           set -euo pipefail
           mkdir -p out/logs

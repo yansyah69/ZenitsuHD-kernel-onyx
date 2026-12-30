@@ -39,7 +39,7 @@ index 000000000..d8184a4dc
 +/*
 + * ZenitsuHD read-only version identity node (/sys/kernel/zenitsuhd/version).
 + * Exposes the ZenitsuHD build identity to ROM Settings without altering
-+ * uname / /proc/version (which stay stock under stealth_uname).
++ * uname (which stays stock under stealth_uname).
 + */
 +
 +#include <linux/init.h>

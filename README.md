@@ -8,7 +8,7 @@ Stage 1 is pure stock: `gki_defconfig` stays intact, and `patches/` is empty.
 ## Target
 
 - Device: POCO F7 (`onyx`), Snapdragon SM8735
-- ROM: Android 15/16/17 GKI `android15-6.6`
+- ROM: stock Global HyperOS `OS4.0.3.0.XOLMIXM` (`onyx_global`), Android 15/16/17 GKI `android15-6.6`
 - Partition: `boot` (A/B). The flasher replaces only the kernel `Image`.
 - Variant: vanilla, no root hooks, no tuning scripts
 
@@ -64,6 +64,21 @@ Output:
 The zip uses official AnyKernel3 `arm64-tools` busybox and a universal
 `setup_bb` fallback so it can be flashed from recovery or from root managers
 (Magisk, KernelSU / KSU-Next / SukiSU, BakaSU, APatch, and others).
+
+When `clean_baseline=false` and `stealth_uname=true`, `uname` matches the
+stock Global kernel:
+
+```
+Linux localhost 6.6.118-android15-8-g0908354dac1b-ab16143355-4k #1 SMP PREEMPT Thu Aug 20 09:40:32 UTC 2026 aarch64 Android
+```
+
+`/proc/version` still reports the real ZenitsuHD banner, for example:
+
+```
+Linux version 6.6.165-ZenitsuHD (yansyah69@ZenitsuHD) (Android (11368308, +pgo, +bolt, +lto, +mlgo, based on r510928) clang version 18.0.0 (https://android.googlesource.com/toolchain/llvm-project 477610d4d0d988e69dbc3fae4fe86bff3f07f2b5), LLD 18.0.0) #1 SMP PREEMPT <real build timestamp>
+```
+
+`/sys/kernel/zenitsuhd/version` stays available.
 
 ## Flash
 

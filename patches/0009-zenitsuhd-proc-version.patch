@@ -1,0 +1,71 @@
+diff --git a/fs/proc/version.c b/fs/proc/version.c
+--- a/fs/proc/version.c
++++ b/fs/proc/version.c
+@@ -5,14 +5,49 @@
+ #include <linux/proc_fs.h>
+ #include <linux/seq_file.h>
+ #include <linux/utsname.h>
++#ifdef CONFIG_ZENITSUHD_PROC_VERSION
++#include <generated/compile.h>
++#if __has_include(<generated/zenitsuhd_proc_version.h>)
++#include <generated/zenitsuhd_proc_version.h>
++#endif
++#endif
+ #include "internal.h"
+ 
++#ifdef CONFIG_ZENITSUHD_PROC_VERSION
++/*
++ * Real ZenitsuHD identity for /proc/version. uname and linux_banner stay on
++ * the stock UTS values when stealth_uname is enabled. This string is not
++ * exported and does not replace linux_banner or linux_proc_banner.
++ */
++#ifndef ZENITSUHD_PROC_RELEASE
++#define ZENITSUHD_PROC_RELEASE "6.6.165-ZenitsuHD"
++#endif
++#ifndef ZENITSUHD_PROC_USER
++#define ZENITSUHD_PROC_USER "yansyah69"
++#endif
++#ifndef ZENITSUHD_PROC_HOST
++#define ZENITSUHD_PROC_HOST "ZenitsuHD"
++#endif
++#ifndef ZENITSUHD_PROC_UTS_VERSION
++#define ZENITSUHD_PROC_UTS_VERSION "#1 SMP PREEMPT"
++#endif
++
++static const char zenitsuhd_proc_banner[] =
++	"Linux version " ZENITSUHD_PROC_RELEASE
++	" (" ZENITSUHD_PROC_USER "@" ZENITSUHD_PROC_HOST ")"
++	" (" LINUX_COMPILER ") " ZENITSUHD_PROC_UTS_VERSION "\n";
++#endif
++
+ static int version_proc_show(struct seq_file *m, void *v)
+ {
++#ifdef CONFIG_ZENITSUHD_PROC_VERSION
++	seq_puts(m, zenitsuhd_proc_banner);
++#else
+ 	seq_printf(m, linux_proc_banner,
+ 		utsname()->sysname,
+ 		utsname()->release,
+ 		utsname()->version);
++#endif
+ 	return 0;
+ }
+ 
+diff --git a/init/Kconfig b/init/Kconfig
+--- a/init/Kconfig
++++ b/init/Kconfig
+@@ -1981,6 +1981,14 @@
+ 	  Expose the ZenitsuHD kernel build identity at /sys/kernel/zenitsuhd/version
+ 	  without changing uname or /proc/version.
+ 
++config ZENITSUHD_PROC_VERSION
++	bool "ZenitsuHD real /proc/version banner"
++	depends on PROC_FS
++	default n
++	help
++	  Print the real ZenitsuHD build identity from /proc/version while
++	  leaving uname, linux_banner, and linux_proc_banner unchanged.
++
+ endmenu		# General setup
+ 
+ source "arch/Kconfig"
