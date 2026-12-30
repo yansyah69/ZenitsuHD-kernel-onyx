@@ -1,18 +1,18 @@
 # Pinned official upstream sources for EMC-4 Pure Stock.
-# Verified 2026-12-29 (Asia/Jakarta).
+# Updated for Build #5 (2026-12-30, Asia/Jakarta).
 
 KERNEL_URL=https://android.googlesource.com/kernel/common
 KERNEL_BRANCH=android15-6.6
 KERNEL_SHA=c0a5051a72853684b8d1badb447b68bed00a3f92
 KERNEL_VERSION=6.6.165
 
-# clang-r510928 is no longer on prebuilts/clang/host/linux-x86 main.
-# It is published on the official branch llvm-r510928, pinned here by commit.
-CLANG_URL=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/7b7b8e950886e7c39206e19ef0a6b14692291c78/clang-r510928.tar.gz
+# clang-r510928 from android15-release carries build ID 11368308, matching
+# the stock PureCN OS4.0.31.0 kernel banner (llvm-r510928 carried 11209041).
+CLANG_URL=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/921f6da692b1ffc96a0daa7e741373f0089d40b0/clang-r510928.tar.gz
 CLANG_REVISION=r510928
-CLANG_REPO_REF=refs/heads/llvm-r510928
-CLANG_REPO_SHA=7b7b8e950886e7c39206e19ef0a6b14692291c78
-CLANG_SHA256=b3375dfabedc1bd24a75937af6b1baabce5256c7d9378d2d4da6d9c26526e24f
+CLANG_BUILD_ID=11368308
+CLANG_REPO_REF=refs/heads/android15-release
+CLANG_REPO_SHA=921f6da692b1ffc96a0daa7e741373f0089d40b0
 
 ANYKERNEL_URL=https://github.com/osm0sis/AnyKernel3
 ANYKERNEL_BRANCH=master

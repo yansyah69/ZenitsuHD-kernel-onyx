@@ -1,0 +1,22 @@
+--- a/kernel/bpf/inode.c
++++ b/kernel/bpf/inode.c
+@@ -379,8 +379,17 @@
+ 	 * extensions. That allows popoulate_bpffs() create special files.
+ 	 */
+ 	if ((dir->i_mode & S_IALLUGO) &&
+-	    strchr(dentry->d_name.name, '.'))
+-		return ERR_PTR(-EPERM);
++	    strchr(dentry->d_name.name, '.')) {
++		struct dentry *parent = dentry->d_parent;
++		bool hyperos_miui_map;
++
++		/* HyperOS pins this memory-monitoring map with a dotted name. */
++		hyperos_miui_map = parent->d_parent == parent->d_sb->s_root &&
++			!strcmp(parent->d_name.name, "miui") &&
++			!strcmp(dentry->d_name.name, "map_MiuiMmPerf_MiuiMmPe.bss");
++		if (!hyperos_miui_map)
++			return ERR_PTR(-EPERM);
++	}
+ 
+ 	return simple_lookup(dir, dentry, flags);
+ }

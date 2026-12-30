@@ -1,4 +1,4 @@
-# EMC-4 custom fragment (Build #4).
+# EMC-4 custom fragment (Build #5).
 # Applied only when CLEAN_BASELINE=false, after the baseline fragment.
 
 # 1. Re:Kernel binder + signal reporting via /proc/rekernel netlink.
@@ -26,6 +26,19 @@ CONFIG_DEFAULT_TCP_CONG="bbr3"
 CONFIG_ZRAM_DEF_COMP_LZ4=y
 CONFIG_ZRAM_DEF_COMP="lz4"
 
-# 7. Clean release string (no trailing '+' or git hash from setlocalversion).
+# 7. EMC-4 read-only sysfs identity (/sys/kernel/emc4/version).
+CONFIG_EMC4_SYSFS=y
+
+# 8. Memory & I/O & network scheduler tweaks (KMI-safe).
+CONFIG_LRU_GEN=y
+CONFIG_LRU_GEN_ENABLED=y
+CONFIG_TRANSPARENT_HUGEPAGE=y
+CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y
+CONFIG_MQ_IOSCHED_ADIOS=y
+# CONFIG_MQ_IOSCHED_DEFAULT_ADIOS is not set
+CONFIG_NET_SCH_FQ=y
+CONFIG_NET_SCH_CAKE=y
+
+# 9. Clean release string (no trailing '+' or git hash from setlocalversion).
 CONFIG_LOCALVERSION=""
 # CONFIG_LOCALVERSION_AUTO is not set

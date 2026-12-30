@@ -166,11 +166,14 @@ configure_kernel() {
     if grep -q '^CONFIG_REKERNEL_NETWORK=y$' "${KERNEL_DIR}/.config"; then
       die "CONFIG_REKERNEL_NETWORK must stay disabled"
     fi
-    for sym in CONFIG_KCOMPRESSD=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y CONFIG_DEFAULT_BBR3=y CONFIG_ZRAM_DEF_COMP_LZ4=y; do
+    for sym in CONFIG_KCOMPRESSD=y CONFIG_NTSYNC=y CONFIG_TCP_CONG_BBR3=y CONFIG_DEFAULT_BBR3=y CONFIG_ZRAM_DEF_COMP_LZ4=y CONFIG_EMC4_SYSFS=y CONFIG_LRU_GEN_ENABLED=y CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y CONFIG_MQ_IOSCHED_ADIOS=y CONFIG_NET_SCH_FQ=y CONFIG_NET_SCH_CAKE=y; do
       grep -q "^${sym}$" "${KERNEL_DIR}/.config" \
         || die "CLEAN_BASELINE=false requires ${sym}"
     done
-    log "custom config: REKERNEL, le9uo, KCOMPRESSD, NTSYNC, BBRv3 default, ZRAM LZ4 default verified"
+    if grep -q '^CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y$' "${KERNEL_DIR}/.config"; then
+      die "CONFIG_MQ_IOSCHED_DEFAULT_ADIOS must stay disabled (ADIOS available, not default)"
+    fi
+    log "custom config: Build #5 options (REKERNEL, le9uo, KCOMPRESSD, NTSYNC, BBRv3, ZRAM LZ4, EMC4_SYSFS, MGLRU, THP madvise, ADIOS, FQ, CAKE) verified"
   elif grep -q '^CONFIG_REKERNEL=y$' "${KERNEL_DIR}/.config"; then
     die "clean baseline unexpectedly enabled CONFIG_REKERNEL"
   fi
