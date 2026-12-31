@@ -297,7 +297,7 @@ build_kernel() {
     Image modules
 
   local banner
-  banner="$(strings -a "${KERNEL_DIR}/arch/arm64/boot/Image" | awk '/^Linux version / { print; exit }')"
+  banner="$(strings -a "${KERNEL_DIR}/arch/arm64/boot/Image" | awk '!found && /^Linux version / { print; found=1 }')"
   log "kernel banner: ${banner}"
   printf '%s\n' "${banner}" > "${LOG_DIR}/kernel-banner.txt"
 }
