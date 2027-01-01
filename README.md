@@ -8,7 +8,7 @@ Stage 1 is pure stock: `gki_defconfig` stays intact, and `patches/` is empty.
 ## Target
 
 - Device: POCO F7 (`onyx`), Snapdragon SM8735
-- ROM: stock Global HyperOS `OS4.0.3.0.XOLMIXM` (`onyx_global`), Android 15/16/17 GKI `android15-6.6`
+- Android Version : 15/16/17 GKI `android15-6.6`
 - Partition: `boot` (A/B). The flasher replaces only the kernel `Image`.
 - Variant: vanilla, no root hooks, no tuning scripts
 
